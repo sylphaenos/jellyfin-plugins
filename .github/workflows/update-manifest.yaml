@@ -1,0 +1,48 @@
+# Merges the manifest.json of every plugin listed in plugins.txt into one manifest.json in this repo.
+
+name: Update manifest
+
+on:
+    # schedule:
+    # - cron: "17 */6 * * *" # every 6 hours
+    push:
+        paths: [plugins.txt]
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+concurrency:
+    group: update-manifest
+    cancel-in-progress: false
+
+jobs:
+    update:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: Download and merge manifests
+              run: |
+                  set -euo pipefail
+                  mkdir -p tmp
+                  i=0
+                  grep -vE '^\s*(#|$)' plugins.txt | while read -r url; do
+                    i=$((i+1))
+                    echo "Fetching $url"
+                    curl -fsSL "$url" -o "tmp/$i.json"
+                    jq -e 'type == "array"' "tmp/$i.json" > /dev/null   # fail on bad JSON
+                  done
+                  # join all arrays, one entry per plugin guid, sorted by name
+                  jq -s 'add | unique_by(.guid) | sort_by(.name)' tmp/*.json > manifest.json
+                  rm -rf tmp
+
+            - name: Commit and push
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add manifest.json
+                  git diff --cached --quiet && { echo "No change"; exit 0; }
+                  git commit -m "Update merged manifest.json"
+                  git push
