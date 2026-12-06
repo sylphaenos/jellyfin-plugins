@@ -1,3 +1,4 @@
 # One raw manifest.json URL per line.
 https://raw.githubusercontent.com/sylphaenos/jellyfin-watch-tools/refs/heads/main/manifest.json
 https://raw.githubusercontent.com/sylphaenos/jellyfin-hls-strm/refs/heads/main/manifest.json
+https://raw.githubusercontent.com/sylphaenos/jellyfin-nfo-chapters/refs/heads/main/manifest.json
